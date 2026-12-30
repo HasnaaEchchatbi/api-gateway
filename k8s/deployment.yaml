@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+      - name: gateway
+        image: hasnaaechchatbi/api-gateway:1.0
+        ports:
+        - containerPort: 8090
+        resources:
+          requests:
+            cpu: 200m
+            memory: 64Mi
+          limits:
+            cpu: 300m
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8090
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - python
+              - -c
+              - "\nimport json, time, urllib.request\nbody = json.dumps({\"name\"\
+                : \"analytics-service\", \"address\": \"http://analytics:8088\"}).encode()\n\
+                for _ in range(180):\n    try:\n        urllib.request.urlopen(urllib.request.Request(\"\
+                http://127.0.0.1:8090/registry/register\",\n            data=body,\
+                \ headers={\"Content-Type\": \"application/json\"}))\n        break\n\
+                \    except OSError:\n        time.sleep(1)\n"
